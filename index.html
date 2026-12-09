@@ -361,7 +361,8 @@
 
       <div class="nav-div"></div>
       <div class="nav-tab" id="tab-comingsoon" onclick="showPanel('comingsoon',this)">✦ COMING SOON <span class="nav-badge gold" id="badge-comingsoon">0</span></div>
-      <div class="nav-tab" id="tab-sitenotice" onclick="showPanel('sitenotice',this)">🛠 TECHNICAL PROBLEM <span class="nav-badge gold" id="badge-sitenotice">OFF</span></div>
+      <div class="nav-tab" id="tab-infopage" onclick="snToggle('tech')" style="border:2px solid #ff4466;color:#ff4466;">ℹ INFO PAGE <span class="nav-badge" id="badge-infopage" style="background:#ff4466;color:#000;">OFF</span></div>
+      <div class="nav-tab" id="tab-infoclosed" onclick="snToggle('closed')" style="border:2px solid #ff4466;color:#ff4466;">⛔ INFO CLOSED <span class="nav-badge" id="badge-infoclosed" style="background:#ff4466;color:#000;">OFF</span></div>
 
       <div class="nav-div"></div>
       <div class="col-section-label">Action Support</div>
@@ -831,19 +832,6 @@ The HEXA Team</textarea>
           <button class="act-btn" id="cs-add" onclick="csAdd()" style="margin-top:8px;font-size:16px;padding:6px 22px;">ADD</button>
         </div>
         <div id="list-comingsoon"><div style="padding:14px;color:rgba(255,255,255,.4);font-family:'Share Tech Mono',monospace;">Nothing added yet</div></div>
-      </div>
-      <div class="panel" id="panel-sitenotice">
-        <div class="panel-header"><div class="panel-title" style="color:var(--gold);">🛠 TECHNICAL PROBLEM</div><div class="panel-count" id="count-sitenotice"></div></div>
-        <div style="max-width:560px;font-family:'Share Tech Mono',monospace;font-size:14px;color:rgba(255,255,255,.7);margin-bottom:12px;">When a button is ON, the HEXA icon and hexabla.com show only a full-screen card and nobody can continue, also people already inside. Press the same button again to switch it OFF and everyone can come in at once. Use TECHNICAL PROBLEM while you change files or when something is broken. Use CLOSING FOR GOOD only if you ever close HEXA.</div>
-        <div id="sn-status" style="max-width:560px;font-family:'Share Tech Mono',monospace;font-size:16px;margin-bottom:12px;">Status: ...</div>
-        <div style="max-width:560px;display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-          <button class="act-btn" id="sn-tech" onclick="snToggle('tech')" style="font-size:18px;padding:10px 20px;">TECHNICAL PROBLEM</button>
-          <button class="act-btn act-ban" id="sn-closed" onclick="snToggle('closed')" style="font-size:18px;padding:10px 20px;">CLOSING FOR GOOD</button>
-        </div>
-        <div style="max-width:560px;padding:12px;border:1px solid rgba(255,204,0,.3);border-radius:6px;font-family:'Share Tech Mono',monospace;font-size:14px;color:rgba(255,255,255,.8);">
-          <label style="display:block;">Text on the card (max 300 characters). Leave empty to use the standard text.<textarea id="sn-text" rows="3" maxlength="300" placeholder="Technical problem: Sorry, due to a technical problem, please come back later. / Closing for good: HEXA is closed." style="width:100%;box-sizing:border-box;padding:8px;margin-top:4px;background:#05080f;color:#fff;border:1px solid rgba(255,255,255,.2);font-family:inherit;"></textarea></label>
-          <button class="act-btn" id="sn-save" onclick="snSaveText()" style="margin-top:8px;font-size:16px;padding:6px 22px;">SAVE TEXT</button>
-        </div>
       </div>
       <div class="panel" id="panel-yox-guard">
         <div class="panel-header"><div class="panel-title">🐕 YOX GUARD</div><div class="panel-count" id="count-yox-guard"></div></div>
@@ -3426,31 +3414,31 @@ async function loadSiteNotice(){
   try{
     var r=await fetchOK(SB_URL+'/rest/v1/site_notice?select=mode,message&id=eq.1', { headers:_adminAuthHeaders() });
     var d=await r.json(); if(d&&d[0]){ _sn=d[0]; }
-    var t=document.getElementById('sn-text'); if(t && document.activeElement!==t) t.value=_sn.message||'';
     renderSiteNotice();
   }catch(e){}
 }
+function _snPaint(id,bid,on){
+  var t=document.getElementById(id), b=document.getElementById(bid); if(!t) return;
+  var col=on?'#00ff88':'#ff4466';
+  t.style.border='2px solid '+col; t.style.color=col; t.style.background=on?'rgba(0,255,136,.12)':'rgba(255,68,102,.08)';
+  if(b){ b.textContent=on?'ON':'OFF'; b.style.background=col; b.style.color='#000'; }
+}
 function renderSiteNotice(){
-  var names={off:'OFF (HEXA is open)',tech:'ON: TECHNICAL PROBLEM (nobody can enter)',closed:'ON: CLOSED FOR GOOD (nobody can enter)'};
-  var st=document.getElementById('sn-status'); if(st){ st.textContent='Status: '+(names[_sn.mode]||_sn.mode); st.style.color=_sn.mode==='off'?'#00ff88':'#ff4466'; }
-  var b=document.getElementById('badge-sitenotice'); if(b) b.textContent=_sn.mode==='off'?'OFF':'ON';
-  var bt=document.getElementById('sn-tech'), bc=document.getElementById('sn-closed');
-  if(bt) bt.textContent=_sn.mode==='tech'?'TECHNICAL PROBLEM: ON (press to switch OFF)':'TECHNICAL PROBLEM';
-  if(bc) bc.textContent=_sn.mode==='closed'?'CLOSING FOR GOOD: ON (press to switch OFF)':'CLOSING FOR GOOD';
+  _snPaint('tab-infopage','badge-infopage',_sn.mode==='tech');
+  _snPaint('tab-infoclosed','badge-infoclosed',_sn.mode==='closed');
 }
 async function snSet(mode){
-  var txt=(document.getElementById('sn-text').value||'').trim();
   try{
-    await fetchOK(SB_URL+'/rest/v1/rpc/admin_set_site_notice', { method:'POST', headers:_adminAuthHeaders(), body:JSON.stringify({p_mode:mode,p_message:txt}) });
-    showToast(mode==='off'?'HEXA is open again':'Notice is ON'); await loadSiteNotice();
+    await fetchOK(SB_URL+'/rest/v1/rpc/admin_set_site_notice', { method:'POST', headers:_adminAuthHeaders(), body:JSON.stringify({p_mode:mode,p_message:''}) });
+    showToast(mode==='off'?'HEXA is open again':(mode==='tech'?'Info page is ACTIVE':'Info closed is ACTIVE')); await loadSiteNotice();
   }catch(e){ showToast(((e&&e.message)||'Could not save').slice(0,160),'error'); }
 }
 function snToggle(mode){
-  if(_sn.mode===mode){ snSet('off'); return; }                       // same button again = switch OFF
-  if(mode==='closed'){ adminAsk('Close HEXA for good? Nobody can enter until you press the button again.', function(){ snSet('closed'); }); return; }
-  snSet('tech');
+  if(_sn.mode===mode){ snSet('off'); return; }                       // pressed again = not active (red)
+  if(mode==='closed'){ adminAsk('Close HEXA for good? Nobody can enter until you press INFO CLOSED again.', function(){ snSet('closed'); }); return; }
+  snSet('tech');                                                     // only one of the two can be active at a time
 }
-function snSaveText(){ snSet(_sn.mode||'off'); }
+setTimeout(loadSiteNotice,1500); setTimeout(loadSiteNotice,6000); setInterval(loadSiteNotice,30000);
 var _adIssues=[];
 var AD_ISSUE_TXT={not_displayed:'NOT SHOWN IN THE PUBLIC CHANNEL', media_failed:'PICTURE DID NOT LOAD ON A PHONE', media_missing:'PICTURE FILE IS MISSING', menu_missing:'MISSING FROM THE ADS WINDOW'};
 async function loadAdIssues(){
@@ -3573,7 +3561,6 @@ function showPanel(name, el){
   if(name==='ads'||name==='adletters'||name==='adform'||name==='adsent'||name==='adend') loadAdRequests();
   if(name==='adcrash'||name==='adcrashres') loadAdIssues();
   if(name==='comingsoon') loadComingSoonAdmin();
-  if(name==='sitenotice') loadSiteNotice();
   // Always close the dispute letter panel when switching tabs
   const lp = document.getElementById('dispute-letter-panel');
   const ei = document.getElementById('envelope-icon');
@@ -3584,7 +3571,7 @@ function showPanel(name, el){
     const gp = document.getElementById(p+'-letter-panel');
     if(gp) gp.style.display = 'none';
   });
-  const colorMap = { 'rep-photo':'active', 'rep-photo-resolved':'active', 'disputes':'active-gold', 'card-issued':'active-gold', 'card-issued-resolved':'active-gold', 'dispute-resolved':'active-gold', 'support':'active-purple', 'users':'active', 'country':'active', 'banned':'active-purple', 'select':'active', 'redflags':'active-mag', 'adcrash':'active-mag', 'adcrashres':'active-mag', 'comingsoon':'active-gold', 'sitenotice':'active-gold', 'redflags-resolved':'active-mag', 'autoletters':'active', 'unlock':'active-gold', 'unlock-resolved':'active-gold', 'jailbreak-act':'active', 'jailbreak-resolved':'active', 'jailbreak-card':'active', 'jailbreak-card-resolved':'active', 'u2u-act':'active-purple', 'u2u-resolved':'active-purple', 'u2u-card':'active-purple', 'u2u-card-resolved':'active-purple', 'account-bug':'active-purple', 'account-bug-resolved':'active-purple', 'chat-issue':'active-purple', 'chat-issue-resolved':'active-purple', 'payment-question':'active-gold', 'payment-question-resolved':'active-gold', 'other':'active-purple', 'other-resolved':'active-purple', 'yox':'active-purple', 'yox-resolved':'active-purple', 'disclaff-collapse':'active-gold', 'disclaff-collapse-resolved':'active-gold', 'disclaff-collapse-success':'active', 'disclaff-success-resolved':'active', 'jailbreak-collapse':'active-gold', 'jailbreak-collapse-resolved':'active-gold', 'jailbreak-collapse-success':'active', 'jailbreak-success-resolved':'active', 'u2u-collapse':'active-gold', 'u2u-collapse-resolved':'active-gold', 'u2u-collapse-success':'active', 'u2u-success-resolved':'active' };
+  const colorMap = { 'rep-photo':'active', 'rep-photo-resolved':'active', 'disputes':'active-gold', 'card-issued':'active-gold', 'card-issued-resolved':'active-gold', 'dispute-resolved':'active-gold', 'support':'active-purple', 'users':'active', 'country':'active', 'banned':'active-purple', 'select':'active', 'redflags':'active-mag', 'adcrash':'active-mag', 'adcrashres':'active-mag', 'comingsoon':'active-gold', 'redflags-resolved':'active-mag', 'autoletters':'active', 'unlock':'active-gold', 'unlock-resolved':'active-gold', 'jailbreak-act':'active', 'jailbreak-resolved':'active', 'jailbreak-card':'active', 'jailbreak-card-resolved':'active', 'u2u-act':'active-purple', 'u2u-resolved':'active-purple', 'u2u-card':'active-purple', 'u2u-card-resolved':'active-purple', 'account-bug':'active-purple', 'account-bug-resolved':'active-purple', 'chat-issue':'active-purple', 'chat-issue-resolved':'active-purple', 'payment-question':'active-gold', 'payment-question-resolved':'active-gold', 'other':'active-purple', 'other-resolved':'active-purple', 'yox':'active-purple', 'yox-resolved':'active-purple', 'disclaff-collapse':'active-gold', 'disclaff-collapse-resolved':'active-gold', 'disclaff-collapse-success':'active', 'disclaff-success-resolved':'active', 'jailbreak-collapse':'active-gold', 'jailbreak-collapse-resolved':'active-gold', 'jailbreak-collapse-success':'active', 'jailbreak-success-resolved':'active', 'u2u-collapse':'active-gold', 'u2u-collapse-resolved':'active-gold', 'u2u-collapse-success':'active', 'u2u-success-resolved':'active' };
   el.classList.add(colorMap[name] || 'active');
 }
 
